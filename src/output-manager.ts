@@ -12,6 +12,9 @@ export class OutputManager {
   }
 
   log(...args: any[]) {
+    console.log(...args);
+    return
+
     // Move cursor up to progress area
     if (this.initialized) {
       process.stderr.write(`\x1B[${this.progressLines}A`);

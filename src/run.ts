@@ -37,24 +37,42 @@ async function run() {
 
   // Track initial setup and query refinement
   const setupSpan = sessionTrace.span({ name: 'Initial Setup' });
-  const initialQuery = await askQuestion('What would you like to research? ');
-  const breadth =
-    parseInt(
-      await askQuestion(
-        'Enter research breadth (recommended 2-10, default 4): ',
-      ),
-      10,
-    ) || 4;
-  const depth =
-    parseInt(
-      await askQuestion('Enter research depth (recommended 1-5, default 2): '),
-      10,
-    ) || 2;
+  // read stdin:
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(Buffer.from(chunk));
+  }
+  const initialQuery = Buffer.concat(chunks).toString('utf-8').trim();
 
-  const chosenProvider = (await askQuestion('Model provider (openai|anthropic|google|xai) [openai]: ')).trim() || 'openai';
-  const chosenModelName = (await askQuestion('Model name (enter for default): ')).trim();
+  log(`Researching --> ${initialQuery}`);
+
+  // process.argv[process.argv.length - 1];
+  // await askQuestion('What would you like to research? ');
+  const breadth =
+    // parseInt(
+    //   await askQuestion(
+    //     'Enter research breadth (recommended 2-10, default 4): ',
+    //   ),
+    //   10,
+    // ) ||
+    4;
+  const depth =
+    // parseInt(
+    //   await askQuestion('Enter research depth (recommended 1-5, default 2): '),
+    //   10,
+    // ) ||
+    2;
+
+  log(`Research breadth: ${breadth}`);
+  log(`Research depth: ${depth}`);
+
+  const chosenProvider = 'openai'// (await askQuestion('Model provider (openai|anthropic|google|xai) [openai]: ')).trim() || 'openai';
+  const chosenModelName = 'gpt-5'// (await askQuestion('Model name (enter for default): ')).trim();
   const modelSpecifier = chosenModelName ? `${chosenProvider}:${chosenModelName}` : `${chosenProvider}`;
+  log(`Using model specifier: ${modelSpecifier}`);
+
   const model = getModel(modelSpecifier);
+  log(`Using model: ${model}`);
   setupSpan.end({
     output: {
       initialQuery,
@@ -69,31 +87,32 @@ async function run() {
     name: 'Generate Feedback Questions',
   });
 
-  const followUpQuestions = await generateFeedback({ query: initialQuery, model });
+  // const followUpQuestions = await generateFeedback({ query: initialQuery, model });
 
-  log(
-    '\nTo better understand your research needs, please answer these follow-up questions:',
-  );
-  const answers: string[] = [];
-  for (const question of followUpQuestions) {
-    const answer = await askQuestion(`\n${question}\nYour answer: `);
-    answers.push(answer);
-  }
+  // log(
+  //   '\nTo better understand your research needs, please answer these follow-up questions:',
+  // );
+  // const answers: string[] = [];
+  // for (const question of followUpQuestions) {
+  //   const answer = await askQuestion(`\n${question}\nYour answer: `);
+  //   answers.push(answer);
+  // }
 
-  feedbackSpan.end({
-    output: {
-      questions: followUpQuestions,
-      answers,
-      questionCount: followUpQuestions.length,
-    },
-  });
+  // feedbackSpan.end({
+  //   output: {
+  //     questions: followUpQuestions,
+  //     answers,
+  //     questionCount: followUpQuestions.length,
+  //   },
+  // });
 
   // Combine queries and start research
-  const combinedQuery = `
-Initial Query: ${initialQuery}
-Follow-up Questions and Answers:
-${followUpQuestions.map((q: string, i: number) => `Q: ${q}\nA: ${answers[i]}`).join('\n')}
-`;
+  const combinedQuery = initialQuery;
+//   `
+// Initial Query: ${initialQuery}
+// Follow-up Questions and Answers:
+// ${followUpQuestions.map((q: string, i: number) => `Q: ${q}\nA: ${answers[i]}`).join('\n')}
+// `;
 
   log('\nResearching your topic...');
   log('\nStarting research with progress tracking...\n');
